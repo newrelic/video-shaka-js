@@ -550,6 +550,52 @@ If the issue has been confirmed as a bug or is a feature request, please file a 
 - [New Relic University](https://learn.newrelic.com): A range of online training for New Relic users of every level
 - [New Relic Technical Support](https://support.newrelic.com): 24/7/365 ticketed support. Read more about our [Technical Support Offerings](https://docs.newrelic.com/docs/licenses/license-information/general-usage-licenses/support-plan)
 
+## Verifying release integrity
+
+Every release attaches an `integrity-manifest.json` to its [GitHub Release](https://github.com/newrelic/video-shaka-js/releases) page containing SHA-384 and SHA-256 digests of the published CDN files.
+
+### Browser SRI (Subresource Integrity)
+
+Use the `sha384` value from the manifest as the `integrity` attribute when loading the script from the CDN:
+
+```html
+<script
+  src="https://download.newrelic.com/media-agents/browser/shaka/newrelic-video-shaka.X.Y.Z.min.js"
+  integrity="sha384-<value from integrity-manifest.json>"
+  crossorigin="anonymous">
+</script>
+```
+
+### Manual hash verification
+
+```bash
+VERSION="X.Y.Z"
+
+# Download the file and manifest
+curl -O https://download.newrelic.com/media-agents/browser/shaka/newrelic-video-shaka.${VERSION}.min.js
+curl -L -O https://github.com/newrelic/video-shaka-js/releases/download/v${VERSION}/integrity-manifest.json
+
+# Verify SHA-384 matches the manifest
+EXPECTED=$(jq -r --arg v "newrelic-video-shaka.${VERSION}.min.js" '.files[$v].sha384' integrity-manifest.json | sed 's/^sha384-//')
+ACTUAL=$(openssl dgst -sha384 -binary newrelic-video-shaka.${VERSION}.min.js | openssl base64 -A)
+[ "$EXPECTED" = "$ACTUAL" ] && echo "✓ Integrity verified" || echo "✗ MISMATCH — file may be tampered"
+```
+
+### Sigstore attestation
+
+For releases published via GitHub Actions, verify the build provenance using the [GitHub CLI](https://cli.github.com):
+
+```bash
+VERSION="X.Y.Z"
+
+curl -O https://download.newrelic.com/media-agents/browser/shaka/newrelic-video-shaka.${VERSION}.min.js
+gh attestation verify newrelic-video-shaka.${VERSION}.min.js \
+  --repo newrelic/video-shaka-js \
+  --signer-workflow newrelic/video-core-js/.github/workflows/npm-publish.yml
+```
+
+The `--signer-workflow` flag is required because the attestation is created by the shared `npm-publish.yml` workflow in `video-core-js`, not by a workflow in this repository. This confirms the file was built by the official release workflow and has not been tampered with after publishing.
+
 ## Contribute
 
 We encourage your contributions to improve the Shaka Player Tracker! Keep in mind that when you submit your pull request, you'll need to sign the CLA via the click-through using CLA-Assistant. You only have to sign the CLA one time per project.
