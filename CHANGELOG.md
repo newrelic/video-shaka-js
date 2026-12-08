@@ -1,3 +1,6 @@
+## [5.0.3](https://github.com/newrelic/video-shaka-js/compare/v5.0.2...v5.0.3) (2026-12-08)
+- **fix: Update Video-core version**
+
 ## [5.0.2](https://github.com/newrelic/video-shaka-js/compare/v5.0.1...v5.0.2) (2026-10-30)
 
 ### Changed
